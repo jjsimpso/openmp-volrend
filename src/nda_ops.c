@@ -193,6 +193,12 @@ NDArray *ndarray_sum_over_axis_##type(NDArray *a, int axis)                     
 {                                                                                                  \
     intptr_t result_dims[MAX_DIMS-1];                                                              \
     int cursor = 0;                                                                                \
+                                                                                                   \
+    if(axis < 0 || axis >= a->ndim)                                                                \
+    {                                                                                              \
+        return NULL;                                                                               \
+    }                                                                                              \
+                                                                                                   \
     for(int i = 0; i < a->ndim; i++)                                                               \
     {                                                                                              \
         if(i != axis)                                                                              \
@@ -257,6 +263,12 @@ NDArray *ndarray_sum_over_axis_int32_t(NDArray *a, int axis)
 {
     intptr_t result_dims[MAX_DIMS-1];
     int cursor = 0;
+
+    if(axis < 0 || axis >= a->ndim)
+    {
+        return NULL;
+    }
+
     for(int i = 0; i < a->ndim; i++)
     {
         if(i != axis)
@@ -358,13 +370,13 @@ bool ndarray_iter_equal_##type(NDArrayIter *a, NDArrayIter *b)             \
     {                                                                      \
         if(MULTI_ITER_DATA(mit, 0, type) != MULTI_ITER_DATA(mit, 1, type)) \
         {                                                                  \
-            ndarray_multi_iter_free_except_iter(mit);                      \
+            ndarray_multi_iter_free(mit);                                  \
             return false;                                                  \
         }                                                                  \
     } while(ndarray_multi_iter_next(mit));                                 \
                                                                            \
-    /* don't free the iterators that were passed in */                     \
-    ndarray_multi_iter_free_except_iter(mit);                              \
+    /* the iterators that were passed in are copied to the mit */          \
+    ndarray_multi_iter_free(mit);                                          \
                                                                            \
     return true;                                                           \
 }
@@ -398,12 +410,12 @@ bool ndarray_iter_equal_int16_t(NDArrayIter *a, NDArrayIter *b)
     {
         if((*((int16_t *)mit->iter[0]->cursor)) != (*((int16_t *)mit->iter[1]->cursor)))
         {
-            ndarray_multi_iter_free_except_iter(mit);
+            ndarray_multi_iter_free(mit);
             return false;
         }
     } while(ndarray_multi_iter_next(mit));
     
-    ndarray_multi_iter_free_except_iter(mit);
+    ndarray_multi_iter_free(mit);
     
     return true;
 }
@@ -581,7 +593,7 @@ NDArray *ndarray_iter_##name##_##type(NDArrayIter *a, NDArrayIter *b)           
     NDArray *c = ndarray_new_result(mit, sizeof(type));                                          \
     if(!c)                                                                                       \
     {                                                                                            \
-        ndarray_multi_iter_free_except_iter(mit);                                                \
+        ndarray_multi_iter_free(mit);                                                            \
         return NULL;                                                                             \
     }                                                                                            \
                                                                                                  \
@@ -591,8 +603,8 @@ NDArray *ndarray_iter_##name##_##type(NDArrayIter *a, NDArrayIter *b)           
         *result++ = MULTI_ITER_DATA(mit, 0, type) op MULTI_ITER_DATA(mit, 1, type);              \
     } while(ndarray_multi_iter_next(mit));                                                       \
                                                                                                  \
-    /* don't free the iterators that were passed in */                                           \
-    ndarray_multi_iter_free_except_iter(mit);                                                    \
+    /* the iterators that were passed in are copied to the mit */                                \
+    ndarray_multi_iter_free(mit);                                                                \
                                                                                                  \
     return c;                                                                                    \
 }
@@ -614,7 +626,7 @@ NDArray *ndarray_iter_mul_double(NDArrayIter *a, NDArrayIter *b)
     NDArray *c = ndarray_new_result(mit, sizeof(double));
     if(!c)
     {
-        ndarray_multi_iter_free_except_iter(mit);
+        ndarray_multi_iter_free(mit);
         return NULL;
     }
 
@@ -624,8 +636,8 @@ NDArray *ndarray_iter_mul_double(NDArrayIter *a, NDArrayIter *b)
         *result++ = MULTI_ITER_DATA(mit, 0, double) * MULTI_ITER_DATA(mit, 1, double);
     } while(ndarray_multi_iter_next(mit));
 
-    // don't free the iterators that were passed in
-    ndarray_multi_iter_free_except_iter(mit);
+    // the iterators that were passed in are copied to the mit          
+    ndarray_multi_iter_free(mit);
     
     return c;
 }

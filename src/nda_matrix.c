@@ -370,7 +370,7 @@ NDArray *ndarray_iter_matmul_int64_t(NDArrayIter *a, NDArrayIter *b)
 }
 */
 
-#define TINY 1.0e-20;
+#define TINY 1.0e-20
 
 /* 
    Adapted from Numerical Recipes in C, 2nd edition
