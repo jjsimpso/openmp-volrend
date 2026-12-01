@@ -106,6 +106,7 @@ uint8_t clamp_double(double v)
     }
     else
     {
+        /* no rounding here but I think I'm ok with that */
 	return v * 255;
     }
 }
@@ -124,7 +125,7 @@ bool slab_intersect(Vec4_double *o, Vec4_double *d_inv, Vec3_double *min, Vec3_d
     tmin = fmax(fmin(t1, t2), fmax(fmin(t3, t4), fmin(t5, t6)));
     tmax = fmin(fmax(t1, t2), fmin(fmax(t3, t4), fmax(t5, t6)));
 
-    if(tmin < tmax)
+    if((tmin < tmax) && tmax >= 0.0)
     {
 	*tnear = tmin;
 	*tfar = tmax;
@@ -254,15 +255,16 @@ Material *ndarray_vol_classify_simple_uint8_t(uint8_t value, Vec3_double gradien
 }
 
 /*************************** interpolation functions ***************************/
+/* all interpolation functions assume p is within the volume */
 uint8_t ndarray_vol_interp_nearest_uint8_t(NDArray *v, Vec4_double *p)
 {
     uint8_t *data = (uint8_t *)NDARRAY_DATAPTR(v);
     intptr_t w = v->dims[2];
     intptr_t h = v->dims[1];
 
-    intptr_t x = (uint8_t)p->x + 0.5;
-    intptr_t y = (uint8_t)p->y + 0.5;
-    intptr_t z = (uint8_t)p->z + 0.5;
+    intptr_t x = p->x + 0.5;
+    intptr_t y = p->y + 0.5;
+    intptr_t z = p->z + 0.5;
     
     return (double)data[ELEMENT3D(x, y, z, w, h)];
 }
@@ -276,9 +278,9 @@ uint8_t ndarray_vol_interp_linear_uint8_t(NDArray *v, Vec4_double *p)
 
 
     /* these values are rounded down */
-    intptr_t x = (int)p->x;
-    intptr_t y = (int)p->y;
-    intptr_t z = (int)p->z;
+    intptr_t x = p->x;
+    intptr_t y = p->y;
+    intptr_t z = p->z;
     
     double dx = p->x - x;
     double dy = p->y - y;
