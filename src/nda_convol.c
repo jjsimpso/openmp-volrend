@@ -1004,29 +1004,130 @@ NDArray *ndarray_convolve2d_vec3_uint8_t(NDArray *base, double *kernel, int kw, 
 
 */
 
-uint8_t ndarray_convolve3d_point_uint8_t(NDArray *base, double *kernel, int kw, int kh, int kd, intptr_t x, intptr_t y, intptr_t z)
-{
-    intptr_t h = base->dims[1];
-    intptr_t w = base->dims[2];
-    uint8_t (*data)[h][w];
-    data = (uint8_t (*)[h][w])NDARRAY_DATAPTR(base);
-
-    double (*k)[kh][kw] = (double (*)[kh][kw])kernel;
-    double val = 0.0;
-    int mrange = kd/2;
-    int jrange = kh/2;
-    int irange = kw/2;
-
-    for(int m = -mrange; m <= mrange; m++)
-    {
-        for(int j = -jrange; j <= jrange; j++)
-        {
-            for(int i = -irange; i <= irange; i++)
-            {
-                val += (double)data[z+m][y+j][x+i] * k[m+mrange][j+jrange][i+irange];
-            }
-        }
-    }
-    
-    return (val < UINT8_MAX) ? (uint8_t)((val < 0.0) ? 0 : val) : UINT8_MAX;
+#define NDARRAY_CONVOLVE3D_POINT_FUNC(type, maxval)                                                                                   \
+type ndarray_convolve3d_point_##type(NDArray *base, double *kernel, int kw, int kh, int kd, intptr_t x, intptr_t y, intptr_t z)       \
+{                                                                                                                                     \
+    intptr_t h = base->dims[1];                                                                                                       \
+    intptr_t w = base->dims[2];                                                                                                       \
+    type (*data)[h][w];                                                                                                               \
+    data = (type (*)[h][w])NDARRAY_DATAPTR(base);                                                                                     \
+                                                                                                                                      \
+    double (*k)[kh][kw] = (double (*)[kh][kw])kernel;                                                                                 \
+    double val = 0.0;                                                                                                                 \
+    int mrange = kd/2;                                                                                                                \
+    int jrange = kh/2;                                                                                                                \
+    int irange = kw/2;                                                                                                                \
+                                                                                                                                      \
+    for(int m = -mrange; m <= mrange; m++)                                                                                            \
+    {                                                                                                                                 \
+        for(int j = -jrange; j <= jrange; j++)                                                                                        \
+        {                                                                                                                             \
+            for(int i = -irange; i <= irange; i++)                                                                                    \
+            {                                                                                                                         \
+                val += (double)data[z+m][y+j][x+i] * k[m+mrange][j+jrange][i+irange];                                                 \
+            }                                                                                                                         \
+        }                                                                                                                             \
+    }                                                                                                                                 \
+                                                                                                                                      \
+    return (val < maxval) ? (type)((val < 0.0) ? 0 : val) : maxval;                                                                   \
 }
+
+NDARRAY_CONVOLVE3D_POINT_FUNC(uint8_t, UINT8_MAX)
+NDARRAY_CONVOLVE3D_POINT_FUNC(uint16_t, UINT16_MAX)
+
+/* haven't tested this macro yet */
+#define NDARRAY_CONVOLVE3D_POINT_VEC_FUNC(type, maxval, vlen)                                                                         \
+void ndarray_convolve3d_point_vec3_##type(NDArray *base, double *kernel, int kw, int kh, int kd, intptr_t x, intptr_t y, intptr_t z, type *retval) \
+{                                                                                                                                     \
+    intptr_t h = base->dims[1];                                                                                                       \
+    intptr_t w = base->dims[2];                                                                                                       \
+    type (*data)[h][w][vlen];                                                                                                         \
+    data = (type (*)[h][w][vlen])NDARRAY_DATAPTR(base);                                                                               \
+                                                                                                                                      \
+    double (*k)[kh][kw] = (double (*)[kh][kw])kernel;                                                                                 \
+    double val[vlen] = { 0.0 };                                                                                                       \
+    int mrange = kd/2;                                                                                                                \
+    int jrange = kh/2;                                                                                                                \
+    int irange = kw/2;                                                                                                                \
+                                                                                                                                      \
+    for(int m = -mrange; m <= mrange; m++)                                                                                            \
+    {                                                                                                                                 \
+        for(int j = -jrange; j <= jrange; j++)                                                                                        \
+        {                                                                                                                             \
+            for(int i = -irange; i <= irange; i++)                                                                                    \
+            {                                                                                                                         \
+                for(int h = 0; h < vlen; h++)                                                                                         \
+                {                                                                                                                     \
+                    val[h] += (double)data[z+m][y+j][x+i][h] * k[m+mrange][j+jrange][i+irange];                                       \
+                }                                                                                                                     \
+            }                                                                                                                         \
+        }                                                                                                                             \
+    }                                                                                                                                 \
+                                                                                                                                      \
+    for(int h = 0; h < vlen; h++)                                                                                                     \
+    {                                                                                                                                 \
+        retval[h] = (val[h] < maxval) ? (type)((val[h] < 0.0) ? 0 : val[h]) : maxval;                                                  \
+    }                                                                                                                                 \
+}
+
+NDARRAY_CONVOLVE3D_POINT_VEC_FUNC(uint8_t, UINT8_MAX, 3)
+NDARRAY_CONVOLVE3D_POINT_VEC_FUNC(uint16_t, UINT16_MAX, 3)
+
+/* haven't tested this macro yet */
+#define MAKE_NDARRAY_CONVOLVE3D_FUNC(type, maxval)                                                          \
+NDArray *ndarray_convolve3d_##type(NDArray *base, double *kernel, int kw, int kh, int kd, NDArrayConvolveMode mode) \
+{                                                                                                        \
+    intptr_t d = base->dims[0];                                                                          \
+    intptr_t h = base->dims[1];                                                                          \
+    intptr_t w = base->dims[2];                                                                          \
+    type (*in_data)[h][w];                                                                               \
+    in_data = (type (*)[h][w])NDARRAY_DATAPTR(base);                                                     \
+                                                                                                         \
+    NDArray *out = ndarray_new(3, (intptr_t []){d, h, w}, sizeof(type), NULL);                           \
+    if(!out)                                                                                             \
+    {                                                                                                    \
+        return NULL;                                                                                     \
+    }                                                                                                    \
+                                                                                                         \
+    type (*out_data)[h][w];                                                                              \
+    out_data = (type (*)[h][w])NDARRAY_DATAPTR(out);                                                     \
+                                                                                                         \
+    double (*k)[kh][kw] = (double (*)[kh][kw])kernel;                                                    \
+    int mrange = kd/2;                                                                                   \
+    int jrange = kh/2;                                                                                   \
+    int irange = kw/2;                                                                                   \
+                                                                                                         \
+    if(mode == NDARRAY_CONVOLVE_CLAMP)                                                                   \
+    {                                                                                                    \
+        printf("error: not implemented\n");                                                              \
+    }                                                                                                    \
+                                                                                                         \
+    /* the rest */                                                                                       \
+    _Pragma("omp parallel for")                                                                          \
+    for(int z = mrange; z < (d - mrange); z++)                                                           \
+    {                                                                                                    \
+        for(int y = jrange; y < (h - jrange); y++)                                                       \
+        {                                                                                                \
+            for(int x = irange; x < (w - irange); x++)                                                   \
+            {                                                                                            \
+                double val = 0.0;                                                                        \
+                for(int m = -mrange; m <= mrange; m++)                                                   \
+                {                                                                                        \
+                    for(int j = -jrange; j <= jrange; j++)                                               \
+                    {                                                                                    \
+                        for(int i = -irange; i <= irange; i++)                                           \
+                        {                                                                                \
+                            val += (double)in_data[z+m][y+j][x+i] * k[m+mrange][j+jrange][i+irange];     \
+                        }                                                                                \
+                    }                                                                                    \
+                }                                                                                        \
+                out_data[z][y][x] = (val < maxval) ? (type)((val < 0.0) ? 0 : val) : maxval;             \
+            }                                                                                            \
+        }                                                                                                \
+    }                                                                                                    \
+                                                                                                         \
+    return out;                                                                                          \
+}
+
+MAKE_NDARRAY_CONVOLVE3D_FUNC(uint8_t, UINT8_MAX)
+MAKE_NDARRAY_CONVOLVE3D_FUNC(uint16_t, UINT16_MAX)
