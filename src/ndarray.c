@@ -2,6 +2,7 @@
 #include <stdarg.h>
 #include <malloc.h>
 #include <string.h>
+#include <strings.h>
 
 #include "ndarray.h"
 
