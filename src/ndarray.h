@@ -9,6 +9,9 @@
 
 #define OPENMP_ELEM_THRESHOLD 10000
 
+/* type to use in macros instead of complex */
+#define complex_double _Complex double
+
 typedef struct {
     // number of dimensions, N
     int ndim;

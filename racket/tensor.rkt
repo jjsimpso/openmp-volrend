@@ -176,7 +176,7 @@
   (case (ctype->layout (tensor-type t))
     [(double) (ndarray_fill_double (tensor-ndarray t) v)]
     [(float)  (ndarray_fill_float (tensor-ndarray t) v)]
-    ['(double double) (ndarray_fill_complex (tensor-ndarray t) v)]
+    ['(double double) (ndarray_fill_complex_double (tensor-ndarray t) v)]
     [(int8)   (ndarray_fill_int8_t (tensor-ndarray t) v)]
     [(int16)  (ndarray_fill_int16_t (tensor-ndarray t) v)]
     [(int32)  (ndarray_fill_int32_t (tensor-ndarray t) v)]
@@ -226,7 +226,7 @@
      (case (ctype->layout type)
        [(double) (ndarray_fill_double nda v)]
        [(float) (ndarray_fill_float nda v)]
-       ['(double double) (ndarray_fill_complex nda v)]
+       ['(double double) (ndarray_fill_complex_double nda v)]
        [(int64) (ndarray_fill_int64_t nda v)]
        [(int32) (ndarray_fill_int32_t nda v)]
        [(int16) (ndarray_fill_int16_t nda v)]
@@ -435,7 +435,7 @@
      (with-syntax ([name (format-id stx "dispatch-~a" (syntax-e #'op))]
                    [iter_op_double (format-id stx "ndarray_iter_~a_double" (syntax-e #'op))]
                    [iter_op_float (format-id stx "ndarray_iter_~a_float" (syntax-e #'op))]
-                   [iter_op_complex (format-id stx "ndarray_iter_~a_complex" (syntax-e #'op))]
+                   [iter_op_complex_double (format-id stx "ndarray_iter_~a_complex_double" (syntax-e #'op))]
                    [iter_op_int8_t (format-id stx "ndarray_iter_~a_int8_t" (syntax-e #'op))]
                    [iter_op_int16_t (format-id stx "ndarray_iter_~a_int16_t" (syntax-e #'op))]
                    [iter_op_int32_t (format-id stx "ndarray_iter_~a_int32_t" (syntax-e #'op))]
@@ -446,7 +446,7 @@
                    [iter_op_uint64_t (format-id stx "ndarray_iter_~a_uint64_t" (syntax-e #'op))]
                    [op_double (format-id stx "ndarray_~a_double" (syntax-e #'op))]
                    [op_float (format-id stx "ndarray_~a_float" (syntax-e #'op))]
-                   [op_complex (format-id stx "ndarray_~a_complex" (syntax-e #'op))]
+                   [op_complex_double (format-id stx "ndarray_~a_complex_double" (syntax-e #'op))]
                    [op_int8_t (format-id stx "ndarray_~a_int8_t" (syntax-e #'op))]
                    [op_int16_t (format-id stx "ndarray_~a_int16_t" (syntax-e #'op))]
                    [op_int32_t (format-id stx "ndarray_~a_int32_t" (syntax-e #'op))]
@@ -460,7 +460,7 @@
                (case (ctype->layout type)
                  [(double) iter_op_double]
                  [(float) iter_op_float]
-                 ['(double double) iter_op_complex]
+                 ['(double double) iter_op_complex_double]
                  [(int8)  iter_op_int8_t]
                  [(int16) iter_op_int16_t]
                  [(int32) iter_op_int32_t]
@@ -474,7 +474,7 @@
                (case (ctype->layout type)
                  [(double) op_double]
                  [(float) op_float]
-                 ['(double double) op_complex]
+                 ['(double double) op_complex_double]
                  [(int8)  op_int8_t]
                  [(int16) op_int16_t]
                  [(int32) op_int32_t]
@@ -514,7 +514,7 @@
   (case (ctype->layout type)
     [(double) ndarray_mat_transpose_double]
     [(float) ndarray_mat_transpose_float]
-    [(complex) ndarray_mat_transpose_complex]
+    [(complex) ndarray_mat_transpose_complex_double]
     [(int8)  ndarray_mat_transpose_int8_t]
     [(int16) ndarray_mat_transpose_int16_t]
     [(int32) ndarray_mat_transpose_int32_t]
@@ -617,7 +617,7 @@ array([[ 6, 24],
          (case (ctype->layout (tensor-type t))
            [(double) (ndarray_iter_sum_double (tensor-iter t))]
            [(float)  (ndarray_iter_sum_float (tensor-iter t))]
-           ['(double double) (ndarray_iter_sum_complex (tensor-iter t))]
+           ['(double double) (ndarray_iter_sum_complex_double (tensor-iter t))]
            [(int32)  (ndarray_iter_sum_int32_t (tensor-iter t))]
            [(int64)  (ndarray_iter_sum_int64_t (tensor-iter t))]
            [(uint32) (ndarray_iter_sum_uint32_t (tensor-iter t))]
@@ -627,7 +627,7 @@ array([[ 6, 24],
          (case (ctype->layout (tensor-type t))
            [(double) (ndarray_sum_double (tensor-ndarray t))]
            [(float)  (ndarray_sum_float (tensor-ndarray t))]
-           ['(double double) (ndarray_sum_complex (tensor-ndarray t))]
+           ['(double double) (ndarray_sum_complex_double (tensor-ndarray t))]
            [(int32)  (ndarray_sum_int32_t (tensor-ndarray t))]
            [(int64)  (ndarray_sum_int64_t (tensor-ndarray t))]
            [(uint32) (ndarray_sum_uint32_t (tensor-ndarray t))]
@@ -643,7 +643,7 @@ array([[ 6, 24],
          #;(case (ctype->layout (tensor-type t))
            [(double) (ndarray_iter_sum_double (tensor-iter t))]
            [(float)  (ndarray_iter_sum_float (tensor-iter t))]
-           ['(double double) (ndarray_iter_sum_complex (tensor-iter t))]
+           ['(double double) (ndarray_iter_sum_complex_double (tensor-iter t))]
            [(int32)  (ndarray_iter_sum_int32_t (tensor-iter t))]
            [(int64)  (ndarray_iter_sum_int64_t (tensor-iter t))]
            [(uint32) (ndarray_iter_sum_uint32_t (tensor-iter t))]
@@ -653,7 +653,7 @@ array([[ 6, 24],
          (case (ctype->layout (tensor-type t))
            [(double) (make-tensor result-shape (ndarray_sum_over_axis_double (tensor-ndarray t) axis) #:ctype _double)]
            [(float) (make-tensor result-shape (ndarray_sum_over_axis_float (tensor-ndarray t) axis) #:ctype _float)]
-           ['(double double) (make-tensor result-shape (ndarray_sum_over_axis_complex (tensor-ndarray t) axis) #:ctype _complex)]
+           ['(double double) (make-tensor result-shape (ndarray_sum_over_axis_complex_double (tensor-ndarray t) axis) #:ctype _complex)]
            [(int64) (make-tensor result-shape (ndarray_sum_over_axis_int64_t (tensor-ndarray t) axis) #:ctype _int64)]
            [(int32) (make-tensor result-shape (ndarray_sum_over_axis_int32_t (tensor-ndarray t) axis) #:ctype _int32)]
            [(int64) (make-tensor result-shape (ndarray_sum_over_axis_int64_t (tensor-ndarray t) axis) #:ctype _int64)]

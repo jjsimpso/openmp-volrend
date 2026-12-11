@@ -44,7 +44,7 @@ void print_iter_complex(NDArrayIter *it)
     int i = 0;
     do
     {
-	printf("it[%d]=%.2f + %.2fi\n", i++, creal((complex)ITER_DATA(it, complex)), cimag((complex)ITER_DATA(it, complex)));
+	printf("it[%d]=%.2f + %.2fi\n", i++, creal((complex_double)ITER_DATA(it, complex_double)), cimag((complex_double)ITER_DATA(it, complex_double)));
     } while(ndarray_iter_next(it));
 }
 
@@ -242,7 +242,7 @@ void test_bigsum(int x)
 
 void test_complex()
 {
-    complex z = 4.0i;
+    complex_double z = 4.0i;
     printf("z = %f + %fi\n", creal(z), cimag(z));
     z = z + 8.0;
     printf("z = %f + %fi\n", creal(z), cimag(z));
@@ -252,14 +252,14 @@ void test_complex()
     z = csqrt(-2);
     printf("z = %f + %fi\n", creal(z), cimag(z));
 
-    NDArray *nda = ndarray_new(2, (intptr_t []){2, 2}, sizeof(complex), NULL);
-    ndarray_fill_complex(nda, z);
+    NDArray *nda = ndarray_new(2, (intptr_t []){2, 2}, sizeof(complex_double), NULL);
+    ndarray_fill_complex_double(nda, z);
     NDArrayIter *it = ndarray_iter_new(nda, NULL);
     print_iter_complex(it);
 
-    NDArray *nda2 = ndarray_new(1, (intptr_t []){1}, sizeof(complex), NULL);
-    ndarray_fill_complex(nda2, 7.0 + z);
-    NDArray *result = ndarray_add_complex(nda, nda2);
+    NDArray *nda2 = ndarray_new(1, (intptr_t []){1}, sizeof(complex_double), NULL);
+    ndarray_fill_complex_double(nda2, 7.0 + z);
+    NDArray *result = ndarray_add_complex_double(nda, nda2);
     NDArrayIter *it2 = ndarray_iter_new(result, NULL);
     print_iter_complex(it2);
 }
